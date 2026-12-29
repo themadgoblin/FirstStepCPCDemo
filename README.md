@@ -7,8 +7,7 @@ combined demo — [pouët #14225](https://www.pouet.net/prod.php?which=14225),
 the demo is nicknamed **"DEMO OF THE DEATH — EX-SLIDESHOW DE LA MUERTE"** and
 its internal codename was **"Candleholding"** (see
 `docs/script demoCPC.doc`: *"ZN Neutr@ Presents... a new CPC demo, codename
-Candleholding is my life!"*). Contributions from Silenci, Drumu, Humbert,
-Belial and others are acknowledged in the source comments. The loader program
+Candleholding is my life!"*). Contributions from Silenci, Drumu,MadGoblin and others are acknowledged in the source comments. The loader program
 on the disks is called **ZONAN** (`ZONAN.BAS`).
 
 This README documents the restructured directory layout, the old→new file
