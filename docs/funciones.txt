@@ -1,0 +1,179 @@
+SUPERMANUAL ZONAN CPC DEMO ENGINE OF THE DEATH
+==============================================
+
+	archivo 	fillscreen.inc
+
+fillscreen0:
+fillscreen1:
+
+Se coloca en A el color del que se va a rellenar la memoria
+OJO, el color es basicamente el byte que se colocara en memoria, NO ES UN NUMERO DEL 0 AL 15
+
+La diferencia del 0 y el 1 es que el 0 borra el banco de &4000, y el 1 es el banco &C000
+
+copyscreen10:
+
+Copia el banco &c000 al de &4000  NO PROBADO
+
+
+copyscreen01:
+
+Copia el banco &4000 al de &c000  NO PROBADO
+
+
+
+	archivo		loadpal.in
+
+loadpal:
+
+Cambia TODA  una paleta a la establecida, HL ha de apuntar al final de esa paleta 
+Por ejemplo
+
+ld hl,superpaleta+&F
+
+
+	archivo 	modo0.inc
+
+modo0:
+
+Pues lo dicho, activa el modo0 y OJO, DESCONECTA TAMBIEN
+LAS ROMS SUPERIOR E INFERIOR
+
+	archivo		putletrita.inc
+
+putletrita:
+
+Escribe un texto, se le pasan los siguientes parametros:
+
+L=posicion vertical del texto
+H=posicion horizontal del texto
+IY=puntero de donde esta el texto
+
+ejemplo:
+-----------------------------------
+ld l,10 	;Y
+ld h,0		;X
+
+ld iy,textstring	;texto
+
+.textstring
+
+defb "i am a candleholder"
+defb &15	;enter
+defb "just a little one"
+defb &15
+defb "i can write",&7b,&7c,&7d,&7e		;son {=.  |=, }=dos puntos
+defb &60	;esto acaba el texto
+
+
+
+
+-----------------------------------
+
+OJO: lo pone en pantalla, pero no espera. la rutina de espera hay que hacerla a parte
+
+OJO2: en este INC hay un putblock customizado, no llamarlo a menos que se sepa que se esta haciendo (juasjuasjuas)
+
+OJO3: en el INC tambien esta la fuente de letras
+
+
+
+
+	archivo		putpixel.inc
+
+putpixel:
+
+Coloca un punto en pantalla (modo 0) en la posicion que le digas, con el color que quieras. parametros:
+
+L=posicion Y
+H=posicion X
+A=color del 0 al 15
+
+OJO: deja eshos una mierda la mayoria de registros, PUSHearlos antes
+OJO2: lleva en el mismo archivo la lista de lineas horizontales precalculadas
+y los colores
+
+
+	archivo 	putsprite.inc
+
+putsprite:
+
+Coloca un sprite en pantalla, aun no esta parametrizado del todo. 
+Seguramente hay que parametrizarlo mas, porque no hay control de cuantos pixels por linea hay
+
+Parametros:
+
+L=posicion Y
+H=posicion X
+
+a=tamaño en pixels verticalmente (tb conocido como el numero de lineas horizontales que tiene el sprite)
+
+de=puntero donde esta el sprite
+
+Ejemplo:
+
+	ld l,70		;posicion de Y
+	ld h,102	;posicion de X
+	ld a,&f		;tamaño Y , 16 lineas horizontales
+	ld de,sprite1	;nombre del sprite
+
+
+	archivo		starfield.inc
+
+putdots:	(si, no se llama starfield la funcion LISTO!)
+movestars:	(esta tampoco has de tocarla)
+
+Esto no deberias de trastearlo, pero si lo haces, crea un starfield a pinyon
+en &c000 (100 estrellas por default a menos ke se trastee el inc)
+La lista de coordenadas de las estrellas esta en el propio INC
+
+
+	archivo		vbank.inc
+
+videobank0:
+videobank1:
+
+Configura como memoria de video el banco &4000 (bank0) o &c000 (bank1)
+
+
+	archivo		vsync_check.inc
+
+vsync_check: (que original dios)
+
+Pues es el famoso vsync!!! Ejecuta un bucle hasta que sucede un vsync y comienza a pintar un frame
+
+		
+	archivo 	whiteborder.inc
+
+whiteborder:
+	Puesssss esto es una chapuza para poner el borde en blanco... :$ :$
+
+	archivo		black.inc
+
+black:
+
+Juas... a que piensas que pasa el borde a negro? pues no!!!!!!! xDDD
+en principio pasaba toda la paleta a negro, pero ahora lo hace a blanco pa
+acabar la puta demo.... ya lo hare parametrizable mas adelante
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

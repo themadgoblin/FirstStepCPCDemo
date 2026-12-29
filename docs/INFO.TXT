@@ -1,0 +1,20 @@
+player 8000-898a +-3kb¿?!
+muzak  9000 +- 1kb
+codigo a000
+
+
+
+codigo =&8000-&bfff 
+
+gfx = &4000-&7fff  &c000
+
+se puede usar????
+
+&0000-&3FFF 
+
+
+
+
+
+
+sincro en canal 3
