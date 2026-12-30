@@ -155,7 +155,15 @@ with it** (it used to hold tempo). Author suspects a link to screen-refresh
       **C. Keep the current 6-tick structure and re-tune the module tempo**
       (~6× slower pattern clock): preserves the file byte-wise but couples
       music tempo to fire performance again — fragile, not recommended.
-      *Not implemented — changes behaviour; awaiting author pick.*
+      **Done 2026-12-30 13:55 CET — Option B implemented** (author picked B):
+      `escenafire.sce` now calls `codplay+3` exactly once per iteration,
+      immediately after the `vsync_check` at the top of the loop (lines
+      39–40); the five extra tick blocks and the redundant second
+      `vsync_check` were removed (all were self-balanced push/pop wrappers,
+      so stack balance is untouched — verified 14 push / 14 pop, 1 tick,
+      1 gate per frame). Both blitter passes and the `seconds` loop are
+      unchanged. File annotated with OPCIO B comments. Needs WinAPE run to
+      confirm the music holds 50 ticks/s through the fire scene.
 
 ---
 
@@ -205,6 +213,13 @@ _(appended as tasks complete)_
   lookup found in `putsprite.inc` (`putline` — the routine the dispatcher
   uses to stamp the four tunnel quadrants). Fixed (`inc l` → `inc hl`, line
   25); tree-wide scan confirms no other instance remains.
+- **2026-12-30 13:51 CET** — Author verified all fixes in WinAPE
+  ("fix worked!"); committed and pushed to `origin/aioptimized`:
+  `344ee2b` (fire blitter + plan) and `0695450` (ypos carry-bug fix in
+  putpixel/putletrita2/putsprite + TASKLIST).
+- **2026-12-30 13:55 CET** — Fire-music fix: author picked **Option B**;
+  implemented in `escenafire.sce` (1 vsync + 1 tick per frame, 5 extra
+  tick blocks and redundant gate removed).
 
 ### Corrections to earlier notes
 

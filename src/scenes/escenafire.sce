@@ -70,20 +70,8 @@ dec e		;decrementem el nombre de linia
 jp nz,foc1
 dec l		;decrementem el nombre de iteració del foc
 
-push hl		;hem guardo la L no fos cas que...
-push af		;i la A tambe la guardo.
-push bc		;vale, el BC tambe! XDD
-push de
-push ix
-push iy
-
-call codplay+3
-pop iy
-pop ix
-pop de
-pop bc
-pop af
-pop hl
+	;; OPCIO B: els 5 ticks extres de codplay+3 i el segon vsync_check fora.
+	;; La musica ara fa 1 tick per frame, just despres de la vsync de dalt (veure docs/TASKLIST.md).
 
 push hl		;hem guardo la L no fos cas que...
 push af		;i la A tambe la guardo.
@@ -91,69 +79,16 @@ push bc		;vale, el BC tambe! XDD
 push de
 
 ;============Aqui es pinta el foc!!=================================================
+	;; OPCIO B: el bloc push/vsync_check/codplay/pop que hi havia aqui fora (era redundant).
 
-push hl		;hem guardo la L no fos cas que...
-push af		;i la A tambe la guardo.
-push bc		;vale, el BC tambe! XDD
-;push de
-push ix
-push iy
-call vsync_check
-call codplay+3
-pop iy
-pop ix
-;pop de
-pop bc
-pop af
-pop hl
 
 push iy		;deso la IY del caller (punter de randoms)
 ld iy,150	;passada 0: Y base = 150
 call fdraw	;blitter de foc: dibuixa 8 linies
-push hl
-push af
-push bc
-push de
-push ix
-push iy
-call codplay+3
-pop iy
-pop ix
-pop de
-pop bc
-pop af
-pop hl
 ld iy,151	;passada 1: Y base = 151
 call fdraw	;blitter de foc: dibuixa 8 linies
-push hl
-push af
-push bc
-push de
-push ix
-push iy
-call codplay+3
-pop iy
-pop ix
-pop de
-pop bc
-pop af
-pop hl
 pop iy		;recupero la IY del caller
 
-push hl		;hem guardo la L no fos cas que...
-push af		;i la A tambe la guardo.
-push bc		;vale, el BC tambe! XDD
-push de
-push ix
-push iy
-
-call codplay+3
-pop iy
-pop ix
-pop de
-pop bc
-pop af
-pop hl
 
 pop de
 pop bc
