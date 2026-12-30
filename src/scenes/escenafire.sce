@@ -107,60 +107,15 @@ pop bc
 pop af
 pop hl
 
-ld l,150		;posició de Y
-
-ld b,2
-.pintadoble	;rutina que pinta linies de foc
-ld ix,buffer	;torno al rpincipi del buffer per llegir-lo
-ld a,(ix)		;aqui hi ha el color del buffer
-ld e,linies			;nombre de linies
-.pintalinia
-ld d,punts	;carrego el nombre de punts a pintar
-ld h,50			;posició de X
-.pintapunt	;Aquesta rutina hauria de pintar una linia 2 vegades.
-push af
+push iy		;deso la IY del caller (punter de randoms)
+ld iy,150	;passada 0: Y base = 150
+call fdraw	;blitter de foc: dibuixa 8 linies
 push hl
-push de
-push ix
-push bc
-call putpixel
-pop bc
-pop ix
-pop de
-pop hl
-pop af
-inc h			;incremento X
 push af
-push hl
-push de
-push ix
 push bc
-call putpixel
-pop bc
-pop ix
-pop de
-pop hl
-pop af
-inc h
-inc h
-inc ix			;incremento el offset del buffer
-ld a,(ix)		;carrego el color següent
-dec d
-jp nz,pintapunt
-dec l
-dec l
-dec l
-dec e
-jp nz,pintalinia
-ld l,151
-
-push hl		;hem guardo la L no fos cas que...
-push af		;i la A tambe la guardo.
-push bc		;vale, el BC tambe! XDD
 push de
 push ix
 push iy
-
 call codplay+3
 pop iy
 pop ix
@@ -168,9 +123,22 @@ pop de
 pop bc
 pop af
 pop hl
-
-dec b
-jp nz,pintadoble
+ld iy,151	;passada 1: Y base = 151
+call fdraw	;blitter de foc: dibuixa 8 linies
+push hl
+push af
+push bc
+push de
+push ix
+push iy
+call codplay+3
+pop iy
+pop ix
+pop de
+pop bc
+pop af
+pop hl
+pop iy		;recupero la IY del caller
 
 push hl		;hem guardo la L no fos cas que...
 push af		;i la A tambe la guardo.
@@ -201,3 +169,68 @@ jp nz,inici
 
 ret
 
+
+.fdraw		;blitter de foc: una passada de 8 linies (mateix resultat que putpixel)
+ld ix,buffer	;punter al buffer de foc
+ld a,linies	;8 linies per passada
+push af		;comptador de linies
+.fline
+push iy
+pop hl		;HL = Y actual
+add hl,hl	;HL = Y*2
+ld de,ypos
+add hl,de	;HL = &ypos[Y*2]
+ld a,(hl)	;byte baix de la base de la linia
+ld e,a
+inc hl
+ld b,(hl)	;byte alt de la base de la linia
+ld h,b
+ld l,e		;HL = base de la linia
+ld a,l
+add a,25	;+25: el foc comenca a X=50 (byte 25)
+ld l,a
+ld a,h
+adc a,0
+ld h,a		;HL = base + 25 (primer byte a pintar)
+ld c,10		;10 parells de punts per linia (20 punts / 2)
+.fpair
+ld a,(ix)	;Ce = buffer[2j]: X=50+6j (par), pintem el byte complet 25+3j
+ld de,colores
+add a,e
+ld e,a
+ld a,(de)	;colores[Ce]
+ld b,a
+sla b
+or b		;A = spread[Ce] = colores[Ce] | (colores[Ce]<<1)
+ld (hl),a	;pinta el byte 25+3j complet (els dos pixels)
+inc hl
+ld a,(ix+1)	;Co = buffer[2j+1]: X=53+6j (impar)
+ld de,colores
+add a,e
+ld e,a
+ld a,(de)	;colores[Co]
+ld b,a
+ld a,(hl)	;byte de pantalla actual (26+3j)
+and %10101010	;RMW: conservem el pixel 0 (bits 7,5,3,1)
+or b		;escrivim el pixel 1 (bits 6,4,2,0)
+ld (hl),a
+inc hl
+sla b		;colores[Co]<<1 (encoding del pixel 0)
+ld a,(hl)	;byte de pantalla actual (27+3j)
+and %01010101	;RMW: conservem el pixel 1 (bits 6,4,2,0)
+or b		;escrivim el pixel 0 (bits 7,5,3,1)
+ld (hl),a
+inc hl
+inc ix
+inc ix		;avansem 2 bytes de buffer
+dec c
+jp nz,fpair	;seguent parell
+dec iy
+dec iy
+dec iy		;la linia seguent puja 3 files (Y -= 3)
+pop af
+dec a
+push af
+jp nz,fline	;seguent linia
+pop af		;netejem el comptador de linies
+ret
