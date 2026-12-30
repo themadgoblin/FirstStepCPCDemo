@@ -1,3 +1,4 @@
 # WinAPE debug snapshots / scratch captures used while reverse-engineering.
 # These are working artifacts, not part of the released source archive.
-debug/*.brk
+debug/
+*.brk
