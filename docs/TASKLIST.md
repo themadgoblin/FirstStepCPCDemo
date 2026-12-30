@@ -251,10 +251,21 @@ corrupted screen and back to BASIC (keyboard typing works). Evidence:
       restored). Register balance verified (push de/pop de, push
       af/bc/pop bc/af). `copyscreen01` audited: uses the real stack
       throughout, no SP tricks — safe.
-      **Committed locally, NOT pushed** — pending WinAPE verification per
-      the new rule (AGENTS.md §9). Verify: demo survives starfield → 3D
-      cube transition, wipe covers the whole screen in 4 visible steps,
-      music continuous.
+- [x] 5.3 Second crash (full reset, build with 5.2) — found by re-audit.
+      **Done 2026-12-30 15:05 CET**: the post-reset snapshot was too late
+      (a full reset RAM-clears: no demo code left to autopsy). Re-audit of
+      v2 found the real hole: the in-wipe music pause only saved AF/BC,
+      but **the player clobbers DE and HL freely** (that is why every
+      scene wraps its tick in push/pop of af,bc,de,hl). With the chunk
+      counter in D and the wipe value in HL: tick #1 trashed both →
+      `dec d` hit player leftovers → the wipe loop ran away → SP walked
+      down past &C000, **zeroing the real stack (return addresses) and
+      then its own code** → NOP-slide into &0000 → **full reset**. (It
+      also retro-explains v1's "corrupted screen": its pause saved DE but
+      not HL, so the wipe value turned into player garbage after tick 1.)
+      Fix: the pause now saves **af/bc/de/hl** around vsync_check+codplay
+      like every scene does. Committed locally, NOT pushed — verify in
+      WinAPE first (AGENTS.md §9).
 
 ---
 
@@ -313,6 +324,9 @@ _(appended as tasks complete)_
   Workflow from now on: implement → commit locally → author verifies in
   WinAPE → push. Note: `e44926c` (music-delay fix) was pushed just before
   the rule was set and is still unverified on the remote.
+- **2026-12-30 15:05 CET** — Task 5.3: second crash (full reset) — root
+  cause = in-wipe tick not preserving DE/HL (player clobbers both); pause
+  now saves af/bc/de/hl. v3 committed locally, not pushed.
 - **2026-12-30 14:57 CET** — Task 5: crash-after-starfield diagnosed from
   the new snapshot (fillscreenS v1 ate its own return address via a
   wrongly-ordered `backup` sample + re-wiped the same screen quarter each

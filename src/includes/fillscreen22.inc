@@ -164,8 +164,12 @@ ld (fsspsav),sp
 ld sp,(backup)
 push af
 push bc
+push de			;D = contador de bloques: el reproductor lo machaca
+push hl			;HL = valor del borrado: el reproductor tambien lo machaca
 call vsync_check
 call codplay+3
+pop hl
+pop de
 pop bc
 pop af
 ld sp,(fsspsav)		;seguimos el borrado donde lo dejamos
