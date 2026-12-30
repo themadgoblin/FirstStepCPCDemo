@@ -111,10 +111,7 @@ copyscreen01:
 ;; vsync_check y codplay+3 entre trozo y trozo: un LDIR de 16335 son
 ;; ~4.3 frames sin dar un solo tick y la musica se retrasaba al cambiar
 ;; a las escenas de vortex/tunel
-	push af			;protegemos A al entrar (es el contador del bucle y
-			;	la devolvemos intacta al salir - OJO: el pop af
-			;	del final necesita este push, si no nos comemos
-			;	la direccion de retorno)
+	push af			;guardamos AF al entrar (es el contador del bucle, se recupera al salir)
 	ld HL,&4000
 ;	ld (hl),0
 	ld DE,&c000
