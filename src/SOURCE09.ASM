@@ -511,7 +511,7 @@ ld iy,textito12		;pone QUEMADOS....
 call putletrita
 
 ld hl,seconds
-ld (hl),&4f 	;TIEMPO QUE DURA EL FUEGO
+ld (hl),&ed 	;TIEMPO QUE DURA EL FUEGO
 call carandoms ;esto es el fuego de los cojones   
 
 ld hl,palTexto+&f
@@ -850,7 +850,7 @@ DB	&54,&40,&4b,&4b,&54,&54,&54,&54,&54,&4c,&54,&54,&54,&54,&54,&54,&54
 DB	&4b,&4b,&4b,&4b,&4b,&4b,&4b,&4b,&4b,&54,&4b,&4b,&4b,&4b,&4b,&4b,&4b
 
 .palFuego			;o algo, si esto va sera la mofa!
-DB	&54,&45,&45,&47,&4e,&43,&4a,&4b,&4b,&4b,&54,&54,&54,&54,&54,&54,&54
+DB	&54,&5c,&4c,&4c,&4e,&4a,&4a,&4b,&4b,&4b,&54,&54,&54,&54,&54,&54,&54
 
 .paletadeloscojones
 DB	&4b,&54,&54,&4c,&54,&54,&54,&54,&54,&5c,&54,&4e,&54,&54,&54,&54,&54
