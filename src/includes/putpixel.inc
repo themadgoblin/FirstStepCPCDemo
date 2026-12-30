@@ -17,7 +17,7 @@ putpixel:
 			;jarrll! el desplazamiento lo tenemos en HL!
 	add hl,de 	;aqui sumo el inicio que esta en DE + HL que es el offset
 	ld c,(hl)	;pillo el byte de la derecha del WORD que estamos leyendo
-	inc l
+	inc hl
 	ld b,(hl)	;pillo el byte de la izquierda del WORD que estamos leyendo
 	;ahora calculamos la puta X, tenemos muchos registros y en BC la direccion de la Y
 

@@ -1,0 +1,218 @@
+# Task list — FirstStepCPCDemo (`aioptimized`)
+
+Working checklist of pending items. Created **2026-12-30 07:34 CET**.
+Each item is ticked `[x]` when done and gets a **Done:** note with a timestamp.
+The iteration log at the bottom records the running order.
+
+---
+
+## 1. Add the `debug/` directory to `.gitignore`
+
+The WinAPE snapshots used for debugging live in `debug/` (currently untracked:
+`at-the-beginning.sna`, `sprites.sna`, `sprites2.sna`, `tunnel.sna`). They are
+scratch/capture artifacts and should not be committed.
+
+- [x] 1.1 Create `.gitignore` at repo root with a `debug/` entry (and confirm
+      `git status` no longer lists `debug/`).
+      **Done 2026-12-30 07:34 CET**: created `.gitignore` with a `debug/` entry
+      (+ comment). Verified `git check-ignore -v debug/sprites.sna` →
+      `.gitignore:3:debug/` and `debug/` dropped off `git status`.
+
+## 2. Debug the drawing glitch — a line from the lower screen drawn on the upper side
+
+Symptom: in some scenes a single scanline that belongs to the **lower** part of
+the screen appears at the **top**. Evidence: V3 WinAPE snapshots in `debug/`
+(`sprites.sna`, `sprites2.sna`, `tunnel.sna`, `at-the-beginning.sna`).
+
+- [x] 2.1 Parse the V3 snapshots (memory dump + gate array/CRTC state) with the
+      `cpc-sna` skill.
+      **Done 2026-12-30 10:40 CET**: all four parsed (V3 "MV - SNA", 6128,
+      128 K; CPC addr A → file offset 0x100+A; 136-byte trailing v3 metadata
+      ignored). All parked at the `vsync_check` spin (PC=0x85BB, B=0xF5).
+      RAM config read: 0x07 (sprites/sprites2/atb, upper bank C6) and 0x06
+      (tunnel, upper C7) — the main 64 K block is the current CPU view in
+      both cases, so the visible screen is at file 0xC100–0xFFFF.
+      Note: an intermediate scan mistakenly read CPC 0x0000–0x1FFF (jumpblock
+      + `codplay` + DEMO2.BIN) instead of the screen due to a double
+      `-0xC000` offset bug in the scan script; corrected before any
+      conclusions were drawn (their only valid use: proving `codplay` code
+      is byte-identical across snapshots).
+- [x] 2.2 Locate the stray line in Mode-0 screen memory and work out which Y row
+      it really belongs to vs. where it was drawn.
+      **Done 2026-12-30 10:45 CET**: per snapshot (correct decode):
+      • sprites/sprites2: stray row **Y=14** (bytes 25–58, px ≈50–116) with
+        inks identical to the curva sprite bitmap (03/0B/09 → decoded
+        10/11/9 in sprites; 06/07/09 → 6/14/9 in sprites2) — and the sprite
+        blob (rows 60–146) has a **hole at exactly row 142**.
+      • at-the-beginning: intro text line at rows 8–15 plus a lone stray
+        row **140** (same X span as the text, ink 9).
+      • tunnel: no top stray (its row-142 traffic hides inside the full-
+        screen pattern).
+      The glitch is **not byte-identical across snapshots** — same Y rows
+      (14/142/140), but the pixel content follows whatever each scene draws.
+- [x] 2.3 Trace the root cause in the sources (line-address / `ypos` / sprite or
+      blitter math).
+      **Done 2026-12-30 11:05 CET — ROOT CAUSE FOUND**: `putpixel`
+      (`includes/putpixel.inc`) and the inline clone in
+      `includes/putletrita2.inc` fetch the `ypos` entry as
+      `ld c,(hl) / inc l / ld b,(hl)` — an 8-bit `inc l` **without carry into
+      H**. When the entry address `ypos+2·Y` has low byte 0xFF the high byte
+      is read from the wrong page. That happens for exactly two rows:
+      **Y = 142** (entry @0x95FF → reads 0x9500 = 0xF0 → address 0xF050 =
+      **row 14**): every dot meant for row 142 lands on row 14 → the stray
+      top line + the hole at row 142. **Y = 14** (entry @0x94FF → reads
+      0x9400 = 0xE5 in every snapshot → 0xE550 = **row 140**): dots meant
+      for row 14 land on row 140 → the intro's stray line.
+      Verified by full simulation of `escenacurva1` (blank-screen stamps
+      never produce row 14 normally; the ink histogram of the stray = the
+      whole sprite bitmap's dot set), by the row-142 hole present in both
+      sprites snapshots, and by `[0x9400]=E5` / `[0x9500]=F0` in all four
+      snapshots. Also disproven along the way: curva-table overrun (tables
+      fine), the `escena3d`/dispatcher jump-target theories (misaligned
+      hand-decodes), CRTC aliasing (stray is real memory).
+      The glitch is **pre-existing in the author's build** (snapshots predate
+      the AI blitter edit).
+- [x] 2.4 Propose (and, if safe + byte-identical-in-intent, implement) a fix.
+      **Done 2026-12-30 11:05 CET**: one-line fix in both files —
+      `inc l` → `inc hl` (the 16-bit increment restores the missing carry).
+      Applied byte-level (CRLF/ISO-8859-1 preserved) to
+      `src/includes/putpixel.inc` (line 20) and
+      `src/includes/putletrita2.inc` (line 117). `putletrita.inc` is not
+      read by SOURCE09; its and putletrita2's other `inc l` hits are legit
+      row/column counters. Effects after fix: row 142 will show the dots it
+      was always meant to get; rows 14 and 140 go back to black.
+      **Needs WinAPE assemble + run + author sign-off before commit** (it is
+      a visual change — it restores intended behaviour).
+- [x] 2.5 REOPENED 2026-12-30 13:39 CET — glitch persisted in the 4-tunnels
+      scene (new evidence in `debug/`: `4tunnels-1.sna`, `4tunnels-2.sna`,
+      `4tunnels-2.jpg`).
+      **Done 2026-12-30 13:45 CET — third instance found and fixed.** The
+      new snapshots confirm the `inc hl` fix is live (putpixel & putletrita2
+      lookups now `4E 23 46` in RAM) and that a **third copy of the same
+      lookup** remained elsewhere: the ypos block-copy routine in
+      `includes/putsprite.inc` (`putsprite`/`putline`, RAM 0x8A08/0x8A16 in
+      this build, `sproffset` pointer at 0x8A3C). It stamps 100 lines × 40
+      bytes through `ypos[L]+H/2` and had the identical `inc l` at source
+      line 25 (RAM `4E 2C 46` at 0x8A21 — the only buggy lookup left in the
+      build). The dispatcher draws the four tunnel quadrants through it
+      (call sites 0x8235/0x8242/0x824F/0x825C, interleaved with scene calls
+      at 0x8238/0x8245/… — matching 4tunnels-1 = one tunnel drawn,
+      4tunnels-2 = two).
+      Symptom explained: a top quadrant (rows 0–99) hits L=14 → its row-14
+      chunk lands at row 140 (thin line in the still-black bottom half;
+      row 14 keeps its untouched fill = 80/80 bytes vs ~73 neighbours);
+      a bottom quadrant (rows 100–199) hits L=142 → its row-142 chunk lands
+      at row 14 (thin line across the top). Both strays visible in the JPG.
+      Fix applied byte-level: `inc l` → `inc hl` in `putsprite.inc` line 25.
+      Tree-wide re-scan finds **zero** remaining `ld c,(hl) / inc l` ypos
+      lookups (loadpal's two `ld c,(hl)` are gate-array I/O, unrelated).
+      Same caveat: needs WinAPE assemble + run + author sign-off.
+
+## 3. Fire/music-sync regression — investigate & propose solutions
+
+Symptom: after the fire blitter made the scene faster, the **music accelerated
+with it** (it used to hold tempo). Author suspects a link to screen-refresh
+(VSync) sync.
+
+- [x] 3.1 Map every `codplay`/`codplay+3` call site and every `vsync_check` in
+      the fire scene + main loop; count calls per frame/per iteration.
+      **Done 2026-12-30 11:05 CET**: `escenafire.sce` loop (`inici`, runs
+      while `seconds`>0): **6 × `call codplay+3`** (source lines 40, 80, 102,
+      119, 134, 150) and **2 × `call vsync_check`** (lines 39, 101) per
+      iteration. Every other scene ticks the music exactly once per
+      vsync-gated frame (verified in the snapshot disassembly: curva1/3,
+      fade/flash scene, tunnel, etc. — one `call 0x85B7` + one
+      `call 0x0103` per frame).
+- [x] 3.2 Determine how the music player is advanced (per call? per VSync?
+      internal timer?) — inspect `codplay`/`PLAYLOW.BIN` and the call convention.
+      **Done 2026-12-30 11:05 CET**: `codplay+3` (RAM 0x0103 → JP 0x010D) is
+      a pure **replayer tick**: one call = one replay step (it also updates
+      the state byte at 0x010B that the intro flash scene polls). There is
+      no internal timing: tempo is set entirely by the call rate. The rest
+      of the demo calls it once per 50 Hz frame → 50 ticks/s.
+- [x] 3.3 Explain why a faster fire now speeds the music (was the old slowness
+      masking over-calling?).
+      **Done 2026-12-30 11:05 CET**: ticks/s = 6 × iterations/s. Before the
+      blitter, one iteration cost ≈ 3+ frames of putpixel work, so the two
+      vsync gates could not lock the loop to the frame and iterations ran
+      ~3–4 frames apart → ≈ 75–90 ticks/s (already not 50, but stable).
+      With the blitter the work shrank to ≈ 0.3 frame, so the two
+      `vsync_check` gates now lock the iteration to exactly one frame →
+      6 × 50 = **300 ticks/s ≈ 3.5× faster music**. Exactly the reported
+      regression: the blitter didn't touch the player — it unmasked how
+      over-called the tick was.
+- [x] 3.4 Propose concrete solution options with trade-offs (no implementation
+      without author sign-off if it changes behaviour).
+      **Done 2026-12-30 11:05 CET** — options (in `escenafire.sce` only):
+      **A. One tick per frame (recommended):** keep the `vsync_check` +
+      `codplay+3` pair at lines 39–40, delete the other five `codplay+3`
+      calls (80, 102, 119, 134, 150). Music locks to 50 ticks/s like every
+      other scene; fire runs at full 50 fps. Smallest behavioural surprise.
+      **B. Same + drop the redundant second `vsync_check` (line 101):** with
+      the blitter the second gate just wastes ~0.7 frame per iteration;
+      removing it makes the loop a clean vsync/work/vsync→1 iteration per
+      frame. Slightly tighter loop, same music result as A.
+      **C. Keep the current 6-tick structure and re-tune the module tempo**
+      (~6× slower pattern clock): preserves the file byte-wise but couples
+      music tempo to fire performance again — fragile, not recommended.
+      *Not implemented — changes behaviour; awaiting author pick.*
+
+---
+
+## Carry-over (from the optimisation work — author action, not in this loop)
+
+- [x] WinAPE assemble/run of the fire blitter to confirm byte-identical +
+      faster (plan §8). *Needs the author — no local assembler.*
+      **Done 2026-12-30 13:51 CET**: author assembled and ran the build in
+      WinAPE — blitter verified in emu, and the `inc hl` fixes confirmed
+      working on-scene ("fix worked!").
+- [x] Commit the blitter + plan on `aioptimized` and push.
+      **Done 2026-12-30 13:51 CET**: committed as two commits — the fire
+      blitter + optimization plan, and the ypos-lookup glitch fixes with
+      full root-cause details — and pushed to `origin/aioptimized`.
+
+---
+
+## Iteration log
+
+_(appended as tasks complete)_
+
+- **2026-12-30 07:34 CET** — Task 1 done: `.gitignore` with `debug/` added.
+- **2026-12-30 08:00–10:30 CET** — Sidequest (image-read 400 errors in pi):
+  diagnosed as the **strata-local** model entry in `~/.pi/agent/models.json`
+  claiming `"input": ["text","image"]` while the jarvis:8080 backend (raw
+  curl reproduces it) fails on any image — pi and the PNGs are fine. Offered
+  fix: set `"input": ["text"]` for strata (line 17) — awaiting owner.
+  Interim workaround: numeric pixel dumps / decoded ink maps instead of
+  image reads (used throughout the glitch analysis).
+- **2026-12-30 10:40 CET** — Snapshot parsing hardened (RAM-config byte read;
+  scan-script offset bug found and corrected before conclusions).
+- **2026-12-30 10:45 CET** — Task 2.2 done: glitch located per snapshot
+  (Y=14 stray + row-142 hole in sprites/sprites2; Y=140 stray in the intro;
+  tunnel clean). Answer to "is the line the same everywhere?": same rows,
+  different content — each snapshot's stray carries that scene's own pixels.
+- **2026-12-30 11:05 CET** — Task 2.3/2.4 done: root cause = `inc l` (no
+  carry) in the `ypos` lookup of `putpixel.inc` + `putletrita2.inc`; corrupts
+  exactly rows Y=14 and Y=142 (the two rows whose entry address ends in 0xFF).
+  One-line fix (`inc hl`) applied to both files, byte-level, CRLF intact.
+- **2026-12-30 11:05 CET** — Task 3 done: fire ticks music 6× per iteration
+  (2 vsync gates); blitter locked the iteration to 1 frame → 300 ticks/s.
+  Options A/B/C documented; not implemented pending author pick.
+- **2026-12-30 13:39 CET** — Task 2 REOPENED by author: fix works everywhere
+  except the 4-tunnels scene; new evidence added (`4tunnels-1.sna`,
+  `4tunnels-2.sna`, `4tunnels-2.jpg`).
+- **2026-12-30 13:45 CET** — Task 2 re-closed: third copy of the buggy ypos
+  lookup found in `putsprite.inc` (`putline` — the routine the dispatcher
+  uses to stamp the four tunnel quadrants). Fixed (`inc l` → `inc hl`, line
+  25); tree-wide scan confirms no other instance remains.
+
+### Corrections to earlier notes
+
+- An earlier session note claiming "row 140 content identical to row 12" and
+  a "dispatcher mid-instruction call / curva2 never runs / curva3 IX-march"
+  came from a misaligned manual decode + the offset-buggy scan script. The
+  correct decode shows curva1/2/3 are entered correctly and the tables are
+  valid; the real bug is the `inc l` carry issue above.
+- "Randoms table at 0x9783" is actually the three 64-byte curva sprite
+  bitmaps (0x9783/0x97C3/0x9803); the curva position tables follow at
+  0x9843/0x99AD/0x9A09.
