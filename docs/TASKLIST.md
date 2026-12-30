@@ -263,9 +263,22 @@ corrupted screen and back to BASIC (keyboard typing works). Evidence:
       then its own code** → NOP-slide into &0000 → **full reset**. (It
       also retro-explains v1's "corrupted screen": its pause saved DE but
       not HL, so the wipe value turned into player garbage after tick 1.)
-      Fix: the pause now saves **af/bc/de/hl** around vsync_check+codplay
-      like every scene does. Committed locally, NOT pushed — verify in
-      WinAPE first (AGENTS.md §9).
+- [x] 5.4 Third crash (4-tunnels → full-screen tunnel switch) — snapshot
+      analysis.
+      **Done 2026-12-30 15:15 CET**: snapshot `crash-after-4-tunnels.sna`:
+      the **entire 64K of RAM** filled with the alternating pattern
+      `00 3A` = `push hl` with HL=&3A00 (the player's leftover HL after
+      an unprotected tick), even over the RST vectors and the player
+      itself; CPU frozen mid NOP-slide (PC=&0F00, SP=&0B7B, data regs
+      =&3A00). This proves the crashing build still had **fillscreenS
+      v2** (assembled between 14:57 and 15:05, before the v3 fix): its
+      pause did not save HL/DE, the tick trashed them, the runaway wipe
+      circled the whole 64K and the exit RET landed in the wiped sea.
+      The fix already exists as commit `467e660` (v3: pause saves
+      af/bc/de/hl). Also fixed in the same window: `copyscreen01` was
+      missing its entry `push af` (exit `pop af` ate the return address
+      — same class) → committed as `955aa36`. **Action: rebuild from the
+      current tree (contains both fixes) and re-test.**
 
 ---
 
@@ -324,6 +337,13 @@ _(appended as tasks complete)_
   Workflow from now on: implement → commit locally → author verifies in
   WinAPE → push. Note: `e44926c` (music-delay fix) was pushed just before
   the rule was set and is still unverified on the remote.
+- **2026-12-30 15:15 CET** — Task 5.4: third crash analyzed from
+  `crash-after-4-tunnels.sna` — whole RAM filled with `00 3A` (push hl
+  with player-leftover HL) proves the build was fillscreenS **v2**; v3
+  (`467e660`) already fixes it. Also committed the missing entry
+  `push af` in `copyscreen01` (`955aa36`) — the crash the author hit at
+  the 4-tunnels→tunnel switch. Author to rebuild from current tree and
+  re-test; 4 local commits awaiting WinAPE verification before push.
 - **2026-12-30 15:05 CET** — Task 5.3: second crash (full reset) — root
   cause = in-wipe tick not preserving DE/HL (player clobbers both); pause
   now saves af/bc/de/hl. v3 committed locally, not pushed.
