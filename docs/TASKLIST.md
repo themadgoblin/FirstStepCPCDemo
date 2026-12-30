@@ -162,8 +162,9 @@ with it** (it used to hold tempo). Author suspects a link to screen-refresh
       `vsync_check` were removed (all were self-balanced push/pop wrappers,
       so stack balance is untouched — verified 14 push / 14 pop, 1 tick,
       1 gate per frame). Both blitter passes and the `seconds` loop are
-      unchanged. File annotated with OPCIO B comments. Needs WinAPE run to
-      confirm the music holds 50 ticks/s through the fire scene.
+      unchanged. File annotated with OPCIO B comments. **Verified in WinAPE
+      by the author 2026-12-30 14:00 CET: music holds tempo through the
+      whole fire scene ("fix worked").**
 
 ---
 
@@ -217,9 +218,11 @@ _(appended as tasks complete)_
   ("fix worked!"); committed and pushed to `origin/aioptimized`:
   `344ee2b` (fire blitter + plan) and `0695450` (ypos carry-bug fix in
   putpixel/putletrita2/putsprite + TASKLIST).
+- **2026-12-30 14:00 CET** — Author verified Option B in WinAPE: fire music
+  holds 50 ticks/s. All tasklist items closed; no pending work remains.
 - **2026-12-30 13:55 CET** — Fire-music fix: author picked **Option B**;
   implemented in `escenafire.sce` (1 vsync + 1 tick per frame, 5 extra
-  tick blocks and redundant gate removed).
+  tick blocks and redundant gate removed). Committed as `7e78356`.
 
 ### Corrections to earlier notes
 
