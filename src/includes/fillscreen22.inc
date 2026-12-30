@@ -139,9 +139,11 @@ copyscreen01:
 fillscreenS:
 
 ;ld hl,&ffff	;color de rellenado
-ld (backup),sp
-push de			;guardamos DE (aun con la pila real)
-ld sp,&0000
+push de			;1) guardamos DE (pila real aun valida)
+ld (backup),sp		;2) backup = pila apuntando al DE guardado (si se toma
+			;	antes, al restaurar nos comemos la direccion de
+			;	retorno y el RET salta a lo que haya -> cold start)
+ld sp,&0000		;3) puntero de borrado arriba del todo
 ld d,4			;4 bloques de 2048 pushes (mismo total que antes)
 
 .fsbloque
@@ -155,21 +157,25 @@ dec c
 jp nz,fssub
 
 ;; pausa: alimentamos al reproductor con la pila real, para que la
-;; musica no se pare mientras borramos (2.5 frames eran demasiados)
+;; musica no se pare mientras borramos. La posicion del borrado se
+;; guarda en fsspsav para CONTINUAR el barrido (si se resetea SP a 0
+;; cada bloque, los 4 bloques borrian el mismo cuarto de pantalla)
+ld (fsspsav),sp
 ld sp,(backup)
 push af
 push bc
-push de
 call vsync_check
 call codplay+3
-pop de
 pop bc
 pop af
+ld sp,(fsspsav)		;seguimos el borrado donde lo dejamos
 
-ld sp,&0000
 dec d
 jp nz,fsbloque
 
 ld sp,(backup)
-pop de
+pop de			;DE igual que al entrar
 ret
+
+.fsspsav
+defw &0000

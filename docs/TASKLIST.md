@@ -221,6 +221,41 @@ small delay — like the player skipping a beat.
         frames ungated, so ticks run ~25/s while the tunnels load
         (masked by the color cycling). Could pace inside `.drwspr`.
 
+## 5. CRASH after the starfield scene — diagnose & fix (regression from 4.2)
+
+Symptom: build with the 4.2 fix crashes right after the starfield scene:
+corrupted screen and back to BASIC (keyboard typing works). Evidence:
+`debug/crash-after-starfieldscene.sna`.
+
+- [x] 5.1 Diagnose.
+      **Done 2026-12-30 14:57 CET** — snapshot shows a **firmware cold
+      start** (PC=0x1BD2 firmware RAM, IFF enabled vs the demo's permanent
+      DI, registers zeroed, firmware stack) → something jumped to &0000.
+      Two bugs in the 4.2 `fillscreenS` rewrite, both confirmed in the
+      snapshot RAM:
+      • **The crash**: `backup` was sampled *before* `push de`, so at exit
+        `ld sp,(backup)` pointed at the **return address**; `pop de`
+        swallowed it and `ret` jumped to leftover stack garbage → wild
+        execution → cold start. (backup=0x8BA5 held 0xBFF6 = the return
+        address slot; leftover stack word 0x81E4 = the address right
+        after `call fillscreenS` ✓).
+      • **The corrupted screen**: each chunk restarted with `ld sp,&0000`,
+        so all 4 blocks re-wiped the same top quarter (Mode-0 rows with
+        y%8 = 6–7, addresses &F000–&FFFF) and the rest of the screen kept
+        the starfield (snapshot scan: only rows 80–95 still had pixels).
+- [x] 5.2 Fix.
+      **Done 2026-12-30 14:57 CET**: `fillscreenS` v2 — `push de` first,
+      `backup` sampled after (so exit `pop de`/`ret` are correct), and the
+      wipe pointer parked in a new `fsspsav` word across each music pause
+      so the sweep **continues** where it stopped (full 8192-push wipe
+      restored). Register balance verified (push de/pop de, push
+      af/bc/pop bc/af). `copyscreen01` audited: uses the real stack
+      throughout, no SP tricks — safe.
+      **Committed locally, NOT pushed** — pending WinAPE verification per
+      the new rule (AGENTS.md §9). Verify: demo survives starfield → 3D
+      cube transition, wipe covers the whole screen in 4 visible steps,
+      music continuous.
+
 ---
 
 ## Carry-over (from the optimisation work — author action, not in this loop)
@@ -278,6 +313,11 @@ _(appended as tasks complete)_
   Workflow from now on: implement → commit locally → author verifies in
   WinAPE → push. Note: `e44926c` (music-delay fix) was pushed just before
   the rule was set and is still unverified on the remote.
+- **2026-12-30 14:57 CET** — Task 5: crash-after-starfield diagnosed from
+  the new snapshot (fillscreenS v1 ate its own return address via a
+  wrongly-ordered `backup` sample + re-wiped the same screen quarter each
+  chunk). v2 written and committed locally — **not pushed**, awaiting
+  WinAPE verification.
 - **2026-12-30 14:10 CET** — New task 4 (music hiccup at scene changes):
   diagnosed as tick starvation in `fillscreenS` (2.46 f, no ticks) and
   `copyscreen01` (4.3 f, no ticks); interrupts ruled out (single `di`,
