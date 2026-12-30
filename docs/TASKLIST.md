@@ -279,6 +279,24 @@ corrupted screen and back to BASIC (keyboard typing works). Evidence:
       missing its entry `push af` (exit `pop af` ate the return address
       — same class) → committed as `955aa36`. **Action: rebuild from the
       current tree (contains both fixes) and re-test.**
+- [x] 5.5 Fourth crash — same place, build WITH 5.3+5.4 fixes. Author's
+      source-level breakpoints (banco03 ✓, black ✓, copyscreen01 → crash;
+      **whiteborder and escenavortex never reached**) pinned it *inside*
+      copyscreen01. Re-audit found the true bug: **BC is loaded once
+      (&0CC3) before the loop, but each LDIR leaves BC=0 — and LDIR with
+      BC=0 copies 65536 bytes.** Iterations 2–5 wrapped the tunnel image
+      around the entire 64K memory map (annihilating the stack, the demo
+      code and the music player) before the routine returned through the
+      wreckage — which also explains the mirrored routine bytes found in
+      low RAM in the earlier snapshots, and the original "minor delay to
+      play the next note" complaint (the flood buried the music player).
+      Fix: `ld BC,&0CC3` moved inside the loop, re-loaded before each
+      LDIR. `fillscreenS` never had this bug (its blocks re-load
+      HL/DE/BC explicitly) — consistent with the healthy SP measured at
+      its `&8B1F` breakpoint. Committed locally as `68af1c8`, NOT pushed —
+      pending WinAPE verification (AGENTS.md §9). Verify: the same source
+      breakpoints — `call whiteborder` and `call escenavortex` must now be
+      reached, the vortex image appears intact, no crash.
 
 ---
 
@@ -337,6 +355,13 @@ _(appended as tasks complete)_
   Workflow from now on: implement → commit locally → author verifies in
   WinAPE → push. Note: `e44926c` (music-delay fix) was pushed just before
   the rule was set and is still unverified on the remote.
+- **2026-12-30 17:34 CET** — Task 5.5: fourth crash (same spot, fixed
+  build) — author's source-level breakpoints proved copyscreen01 never
+  returns; root cause = LDIR with BC=0 (BC loaded once outside the loop,
+  zeroed by each LDIR) = 64KB wrap-around copy per iteration. Fixed:
+  BC re-loaded per chunk (`68af1c8`, local, not pushed). Note: the
+  source-level breakpoints were decisive here — thanks to the author's
+  breakpoint plan.
 - **2026-12-30 15:15 CET** — Task 5.4: third crash analyzed from
   `crash-after-4-tunnels.sna` — whole RAM filled with `00 3A` (push hl
   with player-leftover HL) proves the build was fillscreenS **v2**; v3
