@@ -118,7 +118,6 @@ copyscreen01:
 	ld HL,&4000
 ;	ld (hl),0
 	ld DE,&c000
-	ld BC,&0cc3		;3267 bytes por trozo (5 x 3267 = 16335)
 	ld a,5
 
 .cpbucle
@@ -133,6 +132,9 @@ copyscreen01:
 	pop bc
 	pop af
 
+	ld BC,&0cc3		;3267 bytes por trozo (5 x 3267 = 16335)
+	;; OJO: BC se recarga en CADA trozo - el ldir anterior deja BC a cero,
+	;; y un ldir con BC=0 copia 64KB dandole vueltas a toda la memoria
 	ldir			;copiamos el trozo
 	dec a
 	jp nz,cpbucle
