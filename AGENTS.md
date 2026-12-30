@@ -76,3 +76,9 @@ Quick orientation:
 8. This file (`AGENTS.md`) is read by Pi and other agents automatically; if
    you also use Claude Code, note that it reads `CLAUDE.md` (newer versions
    also honor `AGENTS.md`).
+9. **Never push until verified on an emulator** (rule set by the author,
+   2026-12-30). The workflow is: implement → commit locally → the author
+   assembles and runs the build in WinAPE → only then push. Local commits
+   are fine; `git push` requires the author's explicit verification of
+   exactly those changes. Exception: pure documentation/log commits may be
+   pushed only if the author says so.

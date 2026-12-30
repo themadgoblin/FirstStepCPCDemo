@@ -206,6 +206,11 @@ small delay — like the player skipping a beat.
         scenes and transition helpers do.
       Needs WinAPE run: transitions should sound continuous now; wipes
       cascade in 4 visible steps instead of one continuous sweep.
+      **NOTE 2026-12-30 14:15 CET**: this change was committed AND pushed
+      (`e44926c`) before the author set the new rule "never push until
+      verified on an emulator" — it is on `origin/aioptimized` but still
+      awaiting WinAPE verification. From now on: commit locally, push
+      only after the author verifies (rule recorded in AGENTS.md §9).
 - [ ] 4.3 Optional follow-ups (author's call, not implemented):
       • `fillscreen1`: its 4×&1000 LDIRs take 1.08 frame each, so tick
         spacing alternates 1.08f/1.92f (~38 ms dead gap) during screen
@@ -268,6 +273,11 @@ _(appended as tasks complete)_
   ("fix worked!"); committed and pushed to `origin/aioptimized`:
   `344ee2b` (fire blitter + plan) and `0695450` (ypos carry-bug fix in
   putpixel/putletrita2/putsprite + TASKLIST).
+- **2026-12-30 14:15 CET** — Standing rule set by the author: **never push
+  until changes are verified on an emulator** (recorded in AGENTS.md §9).
+  Workflow from now on: implement → commit locally → author verifies in
+  WinAPE → push. Note: `e44926c` (music-delay fix) was pushed just before
+  the rule was set and is still unverified on the remote.
 - **2026-12-30 14:10 CET** — New task 4 (music hiccup at scene changes):
   diagnosed as tick starvation in `fillscreenS` (2.46 f, no ticks) and
   `copyscreen01` (4.3 f, no ticks); interrupts ruled out (single `di`,
