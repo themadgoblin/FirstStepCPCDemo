@@ -355,6 +355,15 @@ _(appended as tasks complete)_
   Workflow from now on: implement → commit locally → author verifies in
   WinAPE → push. Note: `e44926c` (music-delay fix) was pushed just before
   the rule was set and is still unverified on the remote.
+- **2026-12-30 17:50 CET** — Task 5.5 addendum: the before/after
+  copyscreen01 snapshots exposed the byte-level mechanism — the built
+  binary had PUSH AF / POP AF at the routine entry: an extra phantom
+  POP AF assembled out of the comment line whose text ended with the
+  words "el pop af" (the assembler misparsed that tab-indented ';'
+  comment style and assembled the tail as a real instruction). With the
+  entry push immediately popped, the exit pop af ate the return address
+  again. Comment rewritten as a single trailing comment (safe style,
+  verified in RAM). Committed b02b34e, not pushed.
 - **2026-12-30 17:34 CET** — Task 5.5: fourth crash (same spot, fixed
   build) — author's source-level breakpoints proved copyscreen01 never
   returns; root cause = LDIR with BC=0 (BC loaded once outside the loop,
