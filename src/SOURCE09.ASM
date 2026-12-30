@@ -488,7 +488,8 @@ call escenacurva3
 
 ld hl,&0000		;color del fillscreen
 call fillscreenS
-call codplay+3
+;; (el tick manual que habia aqui sobra: fillscreenS ya alimenta al
+;; reproductor entre bloque y bloque - ver fillscreen22.inc)
 
 
 
@@ -502,7 +503,8 @@ call codplay+3
 ld hl,palFuego+&f
 call loadpal
 
-call codplay+3
+;; (el tick manual que habia aqui sobra: fillscreenS ya alimenta al
+;; reproductor - ver fillscreen22.inc)
 ld h,0
 ld l,2
 ld iy,textito12		;pone QUEMADOS....

@@ -166,6 +166,56 @@ with it** (it used to hold tempo). Author suspects a link to screen-refresh
       by the author 2026-12-30 14:00 CET: music holds tempo through the
       whole fire scene ("fix worked").**
 
+## 4. Music hiccup at scene changes — diagnose & fix
+
+Symptom: when changing (almost) any scene, the next note plays with a
+small delay — like the player skipping a beat.
+
+- [x] 4.1 Diagnose the cause.
+      **Done 2026-12-30 14:10 CET**: **not interrupts** — the demo has a
+      single `di` at startup (SOURCE09:204) and no `ei` anywhere; the
+      player is polled, so only missed `codplay+3` calls delay notes.
+      The cause is **screen-clearing during transitions starving the
+      player**, exactly as the author suspected:
+      • `fillscreenS` (fillscreen22.inc): 8192 PUSHes ≈ **2.46 frames
+        (~49 ms)** with **zero** ticks inside — used at ~10 scene changes
+        (SOURCE09 lines 372, 408, 465, 480, 485, 490, 520, 529, 538, 547…).
+      • `copyscreen01`: one 16335-byte LDIR ≈ **4.3 frames (~85 ms)** with
+        zero ticks — before the vortex/tunnel scenes (SOURCE09 454,
+        557–612). Gap to the next scene's first tick: up to +1 frame of
+        vsync gate → next note 50–85 ms late. The author's own comment in
+        fillscreen22.inc ("los calls codplays para que no se pare tanto
+        el audio al pintar") shows the pattern was already known —
+        fillscreen0/1 had it, these two never did. Manual workaround
+        ticks after two wipes (SOURCE09 old lines 491/506) confirmed it
+        was audible.
+- [x] 4.2 Fix: chunk the long transition ops and tick between chunks
+      (same pattern as fillscreen0/1).
+      **Done 2026-12-30 14:10 CET**:
+      • `fillscreenS`: now 4 blocks of 2048 pushes (same 8192 total),
+        restoring the real SP around `vsync_check` + `codplay+3` between
+        blocks; DE saved. Wipe stretches 49→~80 ms, music steady at
+        50 ticks/s.
+      • `copyscreen01`: now 5 × 3267-byte LDIRs (same 16335 total; LDIR
+        is linear so the on-screen result is identical), gate+tick
+        between chunks; A preserved as in the original. ~4.3→~5 frames,
+        music steady.
+      • Removed the two now-redundant manual `codplay+3` workaround
+        ticks in SOURCE09 (after the curva wipe and before the
+        QUEMADOS credits). SOURCE09 itself no longer ticks the player;
+        scenes and transition helpers do.
+      Needs WinAPE run: transitions should sound continuous now; wipes
+      cascade in 4 visible steps instead of one continuous sweep.
+- [ ] 4.3 Optional follow-ups (author's call, not implemented):
+      • `fillscreen1`: its 4×&1000 LDIRs take 1.08 frame each, so tick
+        spacing alternates 1.08f/1.92f (~38 ms dead gap) during screen
+        fills. Options: (a) leave it, (b) ungated uniform ticks after
+        each block (~46 ticks/s, small tear risk), (c) split into 8
+        ×&800 gated halves → exact 50/s but fill takes ~2× longer.
+      • 4-tunnels dispatch: each `putsprite` quadrant stamp takes ~1.24
+        frames ungated, so ticks run ~25/s while the tunnels load
+        (masked by the color cycling). Could pace inside `.drwspr`.
+
 ---
 
 ## Carry-over (from the optimisation work — author action, not in this loop)
@@ -218,6 +268,12 @@ _(appended as tasks complete)_
   ("fix worked!"); committed and pushed to `origin/aioptimized`:
   `344ee2b` (fire blitter + plan) and `0695450` (ypos carry-bug fix in
   putpixel/putletrita2/putsprite + TASKLIST).
+- **2026-12-30 14:10 CET** — New task 4 (music hiccup at scene changes):
+  diagnosed as tick starvation in `fillscreenS` (2.46 f, no ticks) and
+  `copyscreen01` (4.3 f, no ticks); interrupts ruled out (single `di`,
+  no `ei`, player is polled). Fixed both by chunking with gate+tick
+  between chunks (author's own fillscreen0/1 pattern); removed the two
+  redundant manual workaround ticks in SOURCE09.
 - **2026-12-30 14:00 CET** — Author verified Option B in WinAPE: fire music
   holds 50 ticks/s. All tasklist items closed; no pending work remains.
 - **2026-12-30 13:55 CET** — Fire-music fix: author picked **Option B**;
